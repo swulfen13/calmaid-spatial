@@ -22,10 +22,16 @@ import com.calmaid.spatial.engine.Category
 import com.calmaid.spatial.engine.GuideEngine
 import com.calmaid.spatial.engine.GuideStep
 import com.calmaid.spatial.engine.Protocols
+import com.calmaid.spatial.trainer.TrainerPanel
+import com.calmaid.spatial.trainer.TrainerSession
 
 /** Root of the emergency panel: banner on top, current screen, disclaimer at the bottom. */
 @Composable
-fun CalmAidApp(onOpenTrainer: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+fun CalmAidApp(
+    onOpenTrainer: (() -> Unit)? = null,
+    onCloseTrainer: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val engine = remember {
         val json = context.assets.open("protocols.json").bufferedReader().use { it.readText() }
@@ -62,7 +68,10 @@ fun CalmAidApp(onOpenTrainer: (() -> Unit)? = null, modifier: Modifier = Modifie
         })
 
         val current = step
-        if (current == null) {
+        if (TrainerSession.open) {
+            // The 3D mannequin stands in its own volume; its controls live here, next to it.
+            TrainerPanel(onClose = onCloseTrainer, modifier = Modifier.weight(1f).fillMaxWidth())
+        } else if (current == null) {
             HomeScreen(
                 age = age,
                 onAgeChange = { age = it },

@@ -19,3 +19,10 @@
 - `tools/generate-voice.py` pre-records all 89 spoken lines (protocol steps, CPR coaching, encouragement) with Kokoro (local, offline), stored as OGG in `assets/voice` (3.3 MB) with an `index.json`.
 - `Speech.kt` plays the recorded clip first and only falls back to Android TTS for unknown lines. Works in the emulator, which has no TTS engine (logcat: MediaPlayer started with USAGE_ASSISTANCE_ACCESSIBILITY).
 - `VoiceIndexTest` fails if a protocol line has no clip (6/6 tests pass).
+
+## Step 4 – 3D CPR trainer (2026-12-18)
+- Practice mannequin built from primitives (ECS `ModelEntity`), tilted toward the user, rendered with real depth inside the panel via `SpatialView`.
+- Red hand marker on the lower half of the breastbone, pulse ring driven by the 110 / min metronome, chest compresses on every push.
+- Push by tapping the chest (controller ray / pinch, `detectSpatialTapGesture`) or the Push button; push counter and rate feedback (faster / slower / good rhythm).
+- Tried a separate volumetric window first: the system placed it exactly on top of the panel, so one always hid the other. Embedding the 3D view in the panel is simpler and never occludes.
+- Tested in the emulator: open trainer, start beat, pushes counted, close trainer returns home. Screenshot: docs/screenshots/03-cpr-trainer.png
