@@ -1,0 +1,9 @@
+CLAUDE.md
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+*.apk
+*.keystore
+.env
