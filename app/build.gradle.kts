@@ -35,6 +35,10 @@ android {
     kotlinOptions {
         jvmTarget = "11"
     }
+    androidResources {
+        // Voice clips are played straight from the APK via openFd(), which needs them uncompressed.
+        noCompress += "ogg"
+    }
     buildFeatures {
         compose = true
     }

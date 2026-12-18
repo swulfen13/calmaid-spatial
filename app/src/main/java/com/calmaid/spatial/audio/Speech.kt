@@ -1,19 +1,27 @@
 package com.calmaid.spatial.audio
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
 import android.util.Log
+import org.json.JSONObject
 import java.util.Locale
 
 /**
  * Reads each guide step aloud, like CalmAid's useSpeech hook (Web Speech API in the original).
- * Uses the on-device Android TextToSpeech engine, fully offline. If the device has no
- * TTS engine, speaking is silently skipped and the text stays on screen.
+ *
+ * 1. Pre-recorded offline clips (assets/voice, made with tools/generate-voice.py) for every
+ *    protocol line: same calm voice on every headset, no network, no TTS engine needed.
+ * 2. Android TextToSpeech for anything not pre-recorded, if the device has an engine.
+ *    (The PICO emulator image has none; then the text simply stays on screen.)
  */
 class Speech(context: Context) : TextToSpeech.OnInitListener {
-    private val tts = TextToSpeech(context.applicationContext, this)
-    private var ready = false
-    private var pending: String? = null
+    private val appContext = context.applicationContext
+    private val clips: Map<String, String> = loadIndex(appContext)
+    private val tts = TextToSpeech(appContext, this)
+    private var ttsReady = false
+    private var player: MediaPlayer? = null
 
     var enabled: Boolean = true
         set(value) {
@@ -23,36 +31,66 @@ class Speech(context: Context) : TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status != TextToSpeech.SUCCESS) {
-            Log.w(TAG, "TextToSpeech unavailable (status=$status); continuing without voice")
+            Log.i(TAG, "No TextToSpeech engine (status=$status); using recorded clips only")
             return
         }
         val lang = tts.setLanguage(Locale.US)
-        ready = lang != TextToSpeech.LANG_MISSING_DATA && lang != TextToSpeech.LANG_NOT_SUPPORTED
+        ttsReady = lang != TextToSpeech.LANG_MISSING_DATA && lang != TextToSpeech.LANG_NOT_SUPPORTED
         tts.setSpeechRate(0.95f)
-        if (!ready) Log.w(TAG, "English TTS voice not available (result=$lang)")
-        pending?.let { speak(it) }
-        pending = null
     }
 
     fun speak(text: String) {
         if (!enabled || text.isBlank()) return
-        if (!ready) {
-            pending = text
-            return
+        stop()
+        val clip = clips[text]
+        when {
+            clip != null -> playClip(clip)
+            ttsReady -> tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "calmaid-step")
+            else -> Log.i(TAG, "No voice for: $text")
         }
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "calmaid-step")
+    }
+
+    private fun playClip(file: String) {
+        try {
+            appContext.assets.openFd("voice/$file").use { fd ->
+                player = MediaPlayer().apply {
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build(),
+                    )
+                    setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+                    setOnCompletionListener { it.release(); if (player === it) player = null }
+                    prepare()
+                    start()
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not play voice clip $file", e)
+        }
     }
 
     fun stop() {
-        pending = null
-        if (ready) tts.stop()
+        player?.let { runCatching { it.stop() }; it.release() }
+        player = null
+        if (ttsReady) tts.stop()
     }
 
     fun shutdown() {
+        stop()
         tts.shutdown()
     }
 
-    private companion object {
-        const val TAG = "CalmAidSpeech"
+    companion object {
+        private const val TAG = "CalmAidSpeech"
+
+        fun loadIndex(context: Context): Map<String, String> = try {
+            val json = JSONObject(context.assets.open("voice/index.json").bufferedReader().use { it.readText() })
+            json.keys().asSequence().associateWith { json.getString(it) }
+        } catch (e: Exception) {
+            Log.w(TAG, "No voice index", e)
+            emptyMap()
+        }
     }
 }

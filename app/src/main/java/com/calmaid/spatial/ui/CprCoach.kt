@@ -30,7 +30,7 @@ import com.pico.spatial.ui.design.ButtonDefaults
 import com.pico.spatial.ui.design.PicoTheme
 import com.pico.spatial.ui.design.Text
 
-private val ENCOURAGE = listOf(
+internal val ENCOURAGE = listOf(
     "Keep going. You are doing great.",
     "Push hard and fast. Follow the beat.",
     "Let the chest come all the way up.",

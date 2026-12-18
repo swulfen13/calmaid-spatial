@@ -14,3 +14,8 @@
 - TTS via Android TextToSpeech. Finding: the PICO emulator image has **no TTS engine** (`pm query-services -a android.intent.action.TTS_SERVICE` → none), so speech is skipped there. Added the Android 11 `<queries>` entry so real devices can bind their engine.
 - JVM tests port the original safety checks (links valid, ≤ 2 questions, safe end, CPR path, no belly thrusts on babies): 5/5 pass.
 - Verified in the emulator via `pico-cli interact` (Unconscious → No → No → call → AED → CPR beat running; Burn → 20 min timer).
+
+## 2026-12-18 – Offline voice for every step
+- `tools/generate-voice.py` pre-records all 89 spoken lines (protocol steps, CPR coaching, encouragement) with Kokoro (local, offline), stored as OGG in `assets/voice` (3.3 MB) with an `index.json`.
+- `Speech.kt` plays the recorded clip first and only falls back to Android TTS for unknown lines. Works in the emulator, which has no TTS engine (logcat: MediaPlayer started with USAGE_ASSISTANCE_ACCESSIBILITY).
+- `VoiceIndexTest` fails if a protocol line has no clip (6/6 tests pass).
