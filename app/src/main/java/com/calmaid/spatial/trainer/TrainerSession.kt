@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.calmaid.spatial.learn.Learn
 
 /**
  * State shared by the two windows of the trainer: the 3D volume (mannequin) and the
@@ -23,10 +24,20 @@ object TrainerSession {
         private set
     var rate by mutableStateOf<Int?>(null)
         private set
+    /** Rhythm challenge: push intervals counted, and how many were at 100–120 / min. */
+    var rhythmTotal by mutableIntStateOf(0)
+        private set
+    var rhythmHits by mutableIntStateOf(0)
+        private set
     private val pushTimes = mutableListOf<Long>()
 
     fun push(now: Long = SystemClock.elapsedRealtime()) {
-        if (pushTimes.isNotEmpty() && now - pushTimes.last() > 2000) pushTimes.clear() // new set
+        val gap = pushTimes.lastOrNull()?.let { now - it }
+        if (gap != null && gap <= 2000) {
+            rhythmTotal += 1
+            if (Learn.inRhythm(gap)) rhythmHits += 1
+        }
+        if (gap != null && gap > 2000) pushTimes.clear() // new set
         pushTimes += now
         if (pushTimes.size > 12) pushTimes.removeAt(0)
         pushes += 1
@@ -36,6 +47,8 @@ object TrainerSession {
 
     fun reset() {
         pushes = 0
+        rhythmTotal = 0
+        rhythmHits = 0
         pushTimes.clear()
         rate = null
     }

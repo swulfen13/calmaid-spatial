@@ -42,6 +42,7 @@ fun HomeScreen(
     onAgeChange: (Age) -> Unit,
     onStart: (Category) -> Unit,
     onOpenTrainer: (() -> Unit)?,
+    onOpenLearn: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -73,6 +74,7 @@ fun HomeScreen(
                 Text("Something else")
             }
             Spacer(Modifier.weight(1f))
+            if (onOpenLearn != null) Button(onClick = onOpenLearn, size = ButtonDefaults.Regular) { Text("Learn first aid") }
             if (onOpenTrainer != null) Button(
                 onClick = onOpenTrainer,
                 size = ButtonDefaults.Regular,

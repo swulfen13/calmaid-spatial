@@ -26,3 +26,13 @@
 - Push by tapping the chest (controller ray / pinch, `detectSpatialTapGesture`) or the Push button; push counter and rate feedback (faster / slower / good rhythm).
 - Tried a separate volumetric window first: the system placed it exactly on top of the panel, so one always hid the other. Embedding the 3D view in the panel is simpler and never occludes.
 - Tested in the emulator: open trainer, start beat, pushes counted, close trainer returns home. Screenshot: docs/screenshots/03-cpr-trainer.png
+
+## Step 5 – Learn mode light (2026-12-18)
+- "Learn first aid" on the home panel: five exercises taken unchanged from CalmAid `src/learn` (path.ts unit 1, lessons.ts CPR quiz):
+  1. The chain of survival (put steps in order)
+  2. Myth or fact? CPR
+  3. CPR quiz (3 questions)
+  4. Where do your hands go? – tap the right spot on the 3D mannequin (white spots on the body, or pick from the list)
+  5. Rhythm challenge – 30 s of pushes on the 3D mannequin, goal 60% at 100–120 / min, optional metronome
+- Progress check marks per session. Unit tests for order logic, rhythm window and spot ids (LearnTest, 4 tests).
+- Tested all five in the emulator. Screenshots: docs/screenshots/04-learn.png, 05-learn-tap-spot.png

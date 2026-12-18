@@ -22,6 +22,7 @@ import com.calmaid.spatial.engine.Category
 import com.calmaid.spatial.engine.GuideEngine
 import com.calmaid.spatial.engine.GuideStep
 import com.calmaid.spatial.engine.Protocols
+import com.calmaid.spatial.learn.LearnScreen
 import com.calmaid.spatial.trainer.TrainerPanel
 import com.calmaid.spatial.trainer.TrainerSession
 
@@ -45,6 +46,8 @@ fun CalmAidApp(
     var title by remember { mutableStateOf("") }
     var questions by remember { mutableIntStateOf(0) }
     var canGoBack by remember { mutableStateOf(false) }
+    var learning by remember { mutableStateOf(false) }
+    var learnDone by remember { mutableStateOf(setOf<String>()) }
 
     fun show(next: GuideStep?) {
         step = next
@@ -62,13 +65,22 @@ fun CalmAidApp(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         EmergencyBanner(onStartCpr = {
+            learning = false
+            onCloseTrainer()
             title = "Not breathing: CPR"
             questions = 0
             show(engine.startCpr(age))
         })
 
         val current = step
-        if (TrainerSession.open) {
+        if (learning) {
+            LearnScreen(
+                done = learnDone,
+                onDone = { learnDone = learnDone + it },
+                onHome = { learning = false },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+        } else if (TrainerSession.open) {
             // The 3D mannequin stands in its own volume; its controls live here, next to it.
             TrainerPanel(onClose = onCloseTrainer, modifier = Modifier.weight(1f).fillMaxWidth())
         } else if (current == null) {
@@ -82,6 +94,7 @@ fun CalmAidApp(
                     show(first)
                 },
                 onOpenTrainer = onOpenTrainer,
+                onOpenLearn = { learning = true },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         } else {

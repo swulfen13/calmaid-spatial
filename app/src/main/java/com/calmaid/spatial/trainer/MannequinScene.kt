@@ -49,7 +49,7 @@ class MannequinScene {
         val mat = pbr(Color4(0.12f, 0.44f, 0.40f, 1f), roughness = 0.95f) // --primary teal
         val red = unlit(Color4(0.71f, 0.14f, 0.09f, 1f)) // --danger
         val ring = unlit(Color4(0.75f, 0.22f, 0.17f, 0.45f), BlendingMode.TRANSPARENT)
-        val spotMat = unlit(Color4(1f, 1f, 1f, 0.0f), BlendingMode.TRANSPARENT)
+        val spotMat = unlit(Color4(1f, 1f, 1f, 0.6f), BlendingMode.TRANSPARENT) // visible in learn mode
 
         // Tilt the lying mannequin ~40° toward the viewer (+Z); scaled to sit just in front of the panel.
         root.components.set(TransformComponent(Vector3(-0.07f, 0f, 0.04f), EulerAngles(40f, 0f, 0f), Vector3(ROOT_SCALE, ROOT_SCALE, ROOT_SCALE)))
@@ -156,6 +156,7 @@ class MannequinScene {
         UnlitMaterial.create(mode).apply { setBaseColor(color) }.also { ownedMaterials += it }
 
     companion object {
+        val SPOT_IDS = listOf("upper_chest", "chest", "belly", "left_ribs")
         private val RING_REST = Vector3(0.11f, 0.01f, 0.11f)
         /** Mannequin is modelled at ~1 m; shown at this scale inside the panel. */
         private const val ROOT_SCALE = 0.25f

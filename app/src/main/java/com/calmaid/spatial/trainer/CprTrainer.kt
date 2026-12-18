@@ -39,7 +39,11 @@ internal fun pushRate(times: List<Long>): Int? {
  * The readable controls sit next to it ([TrainerPanel]).
  */
 @Composable
-fun MannequinView(modifier: Modifier = Modifier) {
+fun MannequinView(
+    modifier: Modifier = Modifier,
+    /** Learn mode: show the quiz spots instead of the hand marker; tapping one reports its id. */
+    onSpot: ((String) -> Unit)? = null,
+) {
     val context = LocalContext.current
     val scene = remember { MannequinScene() }
     val metronome = remember { Metronome(110) }
@@ -70,12 +74,27 @@ fun MannequinView(modifier: Modifier = Modifier) {
         scene.setCompression(0f)
     }
 
-    SpatialView(
-        modifier = modifier.fillMaxSize().pointerInput(context) {
+    var input = modifier.fillMaxSize()
+    if (onSpot == null) {
+        input = input.pointerInput(context) {
             detectSpatialTapGesture(context, targetedToEntity = TargetEntity.any { scene.owns(it, scene.chest) }) {
                 TrainerSession.push()
             }
+        }
+    } else {
+        for (id in MannequinScene.SPOT_IDS) {
+            input = input.pointerInput(context, id) {
+                detectSpatialTapGesture(context, targetedToEntity = TargetEntity.any { e -> scene.spots[id]?.let { scene.owns(e, it) } == true }) {
+                    onSpot(id)
+                }
+            }
+        }
+    }
+    SpatialView(
+        modifier = input,
+        initial = { content, _ ->
+            content.addEntity(scene.build())
+            if (onSpot != null) scene.showSpots(true)
         },
-        initial = { content, _ -> content.addEntity(scene.build()) },
     )
 }
